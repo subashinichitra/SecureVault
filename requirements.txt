@@ -1,0 +1,8 @@
+flask
+flask-cors
+pycryptodome
+cryptography
+boto3
+scikit-learn
+tensorflow
+numpy

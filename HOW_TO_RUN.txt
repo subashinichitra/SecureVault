@@ -1,0 +1,84 @@
+SecureVault Enhanced — HOW TO RUN
+==================================
+
+1. Install dependencies
+-----------------------
+  pip install -r requirements.txt
+
+  New packages added (over v5):
+    cryptography  — ECC key exchange (ECDH P-256) + HKDF
+    scikit-learn  — ML ensemble (Random Forest, Decision Tree, Logistic Regression)
+    tensorflow    — LSTM deep-learning ransomware detector
+    numpy         — feature matrix operations
+
+2. Run the server
+-----------------
+  python app.py
+  Open: http://localhost:5000
+
+3. New Features in this version
+---------------------------------
+  A) ECC + AES-256 HYBRID ENCRYPTION
+     • Each file gets a fresh P-256 ephemeral key-pair.
+     • ECDH shared secret → HKDF-SHA256 → 32-byte AES key → AES-256-EAX.
+     • Perfect Forward Secrecy: compromise of one file key cannot
+       reveal other files' keys.
+     • Old .enc backups are automatically decrypted using the legacy
+       AES master-key fallback — no data loss.
+     • Keys: master_ecc.key  (new, ECC)  |  master.key  (legacy AES)
+
+  B) DEEP LEARNING RANSOMWARE DETECTION (LSTM)
+     • LSTM model processes sequences of file-feature vectors to
+       detect temporal behavioural patterns missed by single-file models.
+     • Combined risk score:
+         40% rule-based (entropy + extension)
+         35% ML ensemble (RF + DT + LR)
+         25% LSTM deep learning
+     • Models are trained automatically on first run and cached in models/.
+
+  C) AUTOMATIC FILE ISOLATION
+     • When combined risk score >= 8, suspicious files are automatically
+       moved to quarantine/<timestamp>/ before backup proceeds.
+     • A manifest.json records original paths so quarantined files
+       can be safely restored.
+     • Quarantine Manager tab in the dashboard lets you list and
+       restore quarantined sessions.
+     • API endpoints: GET /api/quarantine/list
+                      POST /api/quarantine/restore
+
+4. Directory layout (new)
+--------------------------
+  models/             — trained ML + LSTM model files (auto-created)
+  quarantine/         — isolated suspicious files (auto-created)
+  master_ecc.key      — ECC private key (auto-generated, keep safe!)
+  master.key          — legacy AES key (keep for old backup decrypt)
+
+5. Universal File Input (v6.1 addition)
+-----------------------------------------
+  The backup tab now has TWO input modes:
+
+  [⬆ Upload Files / Folder]  — browser-based file picker
+    • Drag & drop any files or entire folder onto the drop zone
+    • "Browse Files"   button — pick individual files (any type)
+    • "Browse Folder"  button — pick an entire folder recursively
+    • A live type-badge row shows counts by category:
+        🖼 image × N  🎬 video × N  🎵 audio × N  📦 archive × N  etc.
+    • File list preview (first 40 items shown)
+    • Files are posted to POST /api/backup/upload as multipart/form-data
+    • Sub-folder structure is preserved (webkitRelativePath)
+
+  [🗂 Enter Folder Path]      — original server-side path input (unchanged)
+
+  Supported types (non-exhaustive):
+    Images   : jpg, jpeg, png, gif, webp, bmp, svg, tiff, heic, raw ...
+    Videos   : mp4, mkv, avi, mov, wmv, flv, webm, m4v ...
+    Audio    : mp3, wav, flac, aac, ogg, m4a, wma ...
+    Documents: pdf, doc, docx, xls, xlsx, ppt, pptx, odt, txt, md, csv ...
+    Archives : zip, rar, 7z, tar, tar.gz, bz2 ...
+    Code     : py, js, ts, html, css, java, cpp, c, go, rs ...
+    Other    : literally everything — the backend accepts all MIME types
+
+  New endpoint: POST /api/backup/upload
+    Form fields: user_id, secure_mode, files[] (multiple)
+    Returns:     { job_id, staged_files, type_summary, skipped }
+    Staging dir: uploads_staging/<user_id>/<timestamp>/

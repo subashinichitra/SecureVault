@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>ONLINE SHOPPING WEBSITE</h1>
+  <p id="cartcount">CART:  0  ITEMS</p>
+
+  <div class="products">
+    <div class="items">
+      <img src="https:www.google com" alt="PERFUME">
+      <h4>PERFUME</h4>
+      <p>RS:1000</p>
+      <button onclick="addToCart('PERFUME',1000)">ADD</button>
+    </div>
+     <div class="items">
+      <img src="https:www.google com" alt="SHOES">
+      <h4>SHOES</h4>
+      <p>RS:5000</p>
+      <button onclick="addToCart('SHOES',5000)">ADD</button>
+    </div>
+     <div class="items">
+      <img src="https:www.google com" alt="THULASI">
+      <h4>THULASI</h4>
+      <p>RS:800</p>
+      <button onclick="addToCart('THULASI',800)">ADD</button>
+    </div>
+  </div>
+
+  <h2>CART ITEMS</h2>
+  <ul id="cartlist"></ul>
+  <p id="total">TOTAL: RS.0</p>
+
+ <script src="script.js"></script>
+  </body>
+</html>

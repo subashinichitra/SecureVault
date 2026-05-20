@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Intelligent Hybrid Backup System</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0a0c10;
+  --surface: #111318;
+  --surface2: #181c24;
+  --border: #1e2330;
+  --accent: #8b5cf6;
+  --accent2: #ff3b6b;
+  --accent3: #6d28d9;
+  --green: #00ff88;
+  --yellow: #ffd700;
+  --text: #e8eaf0;
+  --muted: #6b7280;
+  --font-head: 'Syne', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font-head);min-height:100vh;overflow-x:hidden}
+
+/* NOISE OVERLAY */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:0.5}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--accent);border-radius:2px}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1rem 3rem;background:rgba(10,12,16,0.85);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+.nav-logo{display:flex;align-items:center;gap:.75rem;font-size:1.2rem;font-weight:800;letter-spacing:-.02em}
+.nav-logo .dot{width:10px;height:10px;background:var(--accent);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(139,92,246,.4)}50%{box-shadow:0 0 0 8px rgba(139,92,246,0)}}
+.nav-links{display:flex;gap:2rem;list-style:none}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:.85rem;font-family:var(--font-mono);letter-spacing:.05em;transition:.2s}
+.nav-links a:hover{color:var(--accent)}
+.nav-cta{background:var(--accent);color:#fff;padding:.5rem 1.25rem;border-radius:4px;font-weight:700;font-size:.85rem;cursor:pointer;border:none;font-family:var(--font-mono);transition:.2s}
+.nav-cta:hover{background:#7c3aed}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:7rem 2rem 4rem;text-align:center;overflow:hidden}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:60px 60px;opacity:.3;mask-image:radial-gradient(ellipse 80% 60% at 50% 50%,black,transparent)}
+.hero-glow{position:absolute;width:600px;height:600px;background:radial-gradient(circle,rgba(139,92,246,.08) 0%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+.hero-badge{display:inline-flex;align-items:center;gap:.5rem;background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.2);border-radius:100px;padding:.35rem 1rem;font-family:var(--font-mono);font-size:.75rem;color:var(--accent);margin-bottom:2rem;animation:fadeUp .6s ease both}
+.hero h1{font-size:clamp(2.8rem,7vw,5.5rem);font-weight:800;line-height:1.05;letter-spacing:-.04em;margin-bottom:1.5rem;animation:fadeUp .7s .1s ease both}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:1.1rem;color:var(--muted);max-width:560px;line-height:1.7;margin-bottom:2.5rem;animation:fadeUp .7s .2s ease both;font-family:var(--font-mono)}
+.hero-btns{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;animation:fadeUp .7s .3s ease both}
+.btn-primary{background:var(--accent);color:#fff;padding:.85rem 2rem;border-radius:6px;font-weight:700;font-size:.95rem;border:none;cursor:pointer;font-family:var(--font-head);transition:.2s;letter-spacing:-.01em}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(139,92,246,.3)}
+.btn-secondary{background:transparent;color:var(--text);padding:.85rem 2rem;border-radius:6px;font-weight:700;font-size:.95rem;border:1px solid var(--border);cursor:pointer;font-family:var(--font-head);transition:.2s}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.hero-stats{display:flex;gap:3rem;margin-top:4rem;animation:fadeUp .7s .4s ease both}
+.hero-stat{text-align:center}
+.hero-stat .num{font-size:2rem;font-weight:800;color:var(--accent);font-family:var(--font-mono)}
+.hero-stat .lbl{font-size:.75rem;color:var(--muted);font-family:var(--font-mono);margin-top:.2rem}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* SECTIONS */
+section{position:relative;z-index:1;padding:6rem 2rem}
+.container{max-width:1200px;margin:0 auto}
+.section-label{font-family:var(--font-mono);font-size:.75rem;color:var(--accent);letter-spacing:.15em;text-transform:uppercase;margin-bottom:1rem}
+.section-title{font-size:clamp(2rem,4vw,3rem);font-weight:800;letter-spacing:-.04em;line-height:1.1;margin-bottom:1rem}
+.section-sub{color:var(--muted);font-family:var(--font-mono);font-size:.9rem;line-height:1.7;max-width:520px}
+
+/* FEATURES GRID */
+.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.5px;margin-top:4rem;border:1.5px solid var(--border);border-radius:12px;overflow:hidden}
+.feat-card{background:var(--surface);padding:2rem;transition:.2s;position:relative;overflow:hidden}
+.feat-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(139,92,246,.04),transparent);opacity:0;transition:.3s}
+.feat-card:hover{background:var(--surface2)}
+.feat-card:hover::before{opacity:1}
+.feat-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;margin-bottom:1.25rem}
+.feat-icon.cyan{background:rgba(139,92,246,.1);color:var(--accent)}
+.feat-icon.red{background:rgba(255,59,107,.1);color:var(--accent2)}
+.feat-icon.purple{background:rgba(124,58,237,.1);color:#a78bfa}
+.feat-icon.green{background:rgba(0,255,136,.1);color:var(--green)}
+.feat-icon.yellow{background:rgba(255,215,0,.1);color:var(--yellow)}
+.feat-icon.orange{background:rgba(255,120,0,.1);color:#fb923c}
+.feat-card h3{font-size:1.1rem;font-weight:700;margin-bottom:.75rem;letter-spacing:-.02em}
+.feat-card p{font-family:var(--font-mono);font-size:.8rem;color:var(--muted);line-height:1.7}
+
+/* DASHBOARD PREVIEW */
+.dashboard-wrap{margin-top:4rem;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.dash-topbar{background:var(--surface2);padding:1rem 1.5rem;display:flex;align-items:center;gap:.6rem;border-bottom:1px solid var(--border)}
+.dot-r{width:12px;height:12px;border-radius:50%;background:#ff5f57}
+.dot-y{width:12px;height:12px;border-radius:50%;background:#febc2e}
+.dot-g{width:12px;height:12px;border-radius:50%;background:#28c840}
+.dash-topbar span{margin-left:.5rem;font-family:var(--font-mono);font-size:.8rem;color:var(--muted)}
+.dash-body{padding:2rem;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:1rem}
+.dash-card{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:1.25rem}
+.dash-card .dc-label{font-family:var(--font-mono);font-size:.7rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.5rem}
+.dash-card .dc-val{font-size:1.8rem;font-weight:800;font-family:var(--font-mono)}
+.dc-val.cyan{color:var(--accent)}
+.dc-val.green{color:var(--green)}
+.dc-val.red{color:var(--accent2)}
+.dc-val.yellow{color:var(--yellow)}
+.dash-card .dc-sub{font-family:var(--font-mono);font-size:.72rem;color:var(--muted);margin-top:.25rem}
+.dash-row2{padding:0 2rem 2rem;display:grid;grid-template-columns:2fr 1fr;gap:1rem}
+.dash-table{background:var(--bg);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.table-head{background:var(--surface2);padding:.75rem 1rem;font-family:var(--font-mono);font-size:.72rem;color:var(--muted);display:grid;grid-template-columns:60px 1fr 100px 100px 80px;letter-spacing:.08em;text-transform:uppercase}
+.table-row{padding:.7rem 1rem;display:grid;grid-template-columns:60px 1fr 100px 100px 80px;align-items:center;border-top:1px solid var(--border);font-family:var(--font-mono);font-size:.78rem;transition:.15s}
+.table-row:hover{background:var(--surface)}
+.badge{display:inline-block;padding:.2rem .6rem;border-radius:4px;font-size:.68rem;font-weight:700}
+.badge.full{background:rgba(139,92,246,.12);color:var(--accent)}
+.badge.inc{background:rgba(0,255,136,.12);color:var(--green)}
+.badge.ok{background:rgba(0,255,136,.12);color:var(--green)}
+.badge.warn{background:rgba(255,215,0,.12);color:var(--yellow)}
+.badge.risk{background:rgba(255,59,107,.12);color:var(--accent2)}
+.dash-risk{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:1.25rem}
+.risk-title{font-family:var(--font-mono);font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:1rem}
+.risk-bar-wrap{margin-bottom:.85rem}
+.risk-bar-label{font-family:var(--font-mono);font-size:.72rem;display:flex;justify-content:space-between;margin-bottom:.35rem}
+.risk-bar-label span:last-child{color:var(--accent)}
+.risk-bar{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.risk-bar-fill{height:100%;border-radius:3px;transition:width 1.5s ease}
+
+/* FLOW SECTION */
+.flow-steps{display:flex;flex-direction:column;gap:0;margin-top:3rem;max-width:700px}
+.flow-step{display:flex;gap:2rem;align-items:flex-start;position:relative;padding-bottom:2.5rem}
+.flow-step:last-child{padding-bottom:0}
+.flow-step::before{content:'';position:absolute;left:21px;top:44px;bottom:0;width:1px;background:linear-gradient(var(--border),transparent)}
+.flow-step:last-child::before{display:none}
+.step-num{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:.85rem;font-weight:700;flex-shrink:0;background:var(--surface)}
+.step-content h4{font-size:1rem;font-weight:700;margin-bottom:.35rem;letter-spacing:-.02em}
+.step-content p{font-family:var(--font-mono);font-size:.8rem;color:var(--muted);line-height:1.6}
+.step-num.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.step-num.warn{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+.step-num.ok{background:var(--green);color:#000;border-color:var(--green)}
+
+/* LOGIN PAGE */
+#page-login, #page-dashboard, #page-backup, #page-restore{display:none;min-height:100vh;padding-top:80px}
+#page-home{display:block}
+
+/* AUTH FORM */
+.auth-wrap{min-height:calc(100vh - 80px);display:flex;align-items:center;justify-content:center;padding:2rem}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:3rem;width:100%;max-width:440px;position:relative;overflow:hidden}
+.auth-card::before{content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;background:radial-gradient(circle,rgba(139,92,246,.08),transparent 70%);pointer-events:none}
+.auth-card h2{font-size:1.8rem;font-weight:800;letter-spacing:-.04em;margin-bottom:.5rem}
+.auth-card .sub{font-family:var(--font-mono);font-size:.8rem;color:var(--muted);margin-bottom:2rem}
+.form-group{margin-bottom:1.25rem}
+.form-group label{display:block;font-family:var(--font-mono);font-size:.75rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.5rem}
+.form-group input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.85rem 1rem;color:var(--text);font-family:var(--font-mono);font-size:.9rem;outline:none;transition:.2s}
+.form-group input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,92,246,.08)}
+.form-group input::placeholder{color:var(--muted)}
+.form-btn{width:100%;background:var(--accent);color:#fff;border:none;padding:1rem;border-radius:8px;font-weight:800;font-size:1rem;cursor:pointer;font-family:var(--font-head);letter-spacing:-.02em;transition:.2s;margin-top:.5rem}
+.form-btn:hover{background:#7c3aed;transform:translateY(-1px)}
+.auth-toggle{text-align:center;margin-top:1.5rem;font-family:var(--font-mono);font-size:.8rem;color:var(--muted)}
+.auth-toggle a{color:var(--accent);cursor:pointer;text-decoration:none}
+.msg{padding:.75rem 1rem;border-radius:8px;font-family:var(--font-mono);font-size:.8rem;margin-bottom:1rem;display:none}
+.msg.success{background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.2);color:var(--green)}
+.msg.error{background:rgba(255,59,107,.1);border:1px solid rgba(255,59,107,.2);color:var(--accent2)}
+
+/* DASHBOARD APP */
+.app-layout{display:flex;min-height:calc(100vh - 80px)}
+.sidebar{width:240px;background:var(--surface);border-right:1px solid var(--border);padding:1.5rem;flex-shrink:0}
+.sidebar-logo{font-size:1rem;font-weight:800;letter-spacing:-.03em;margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border)}
+.sidebar-logo span{color:var(--accent)}
+.sidebar-nav{list-style:none;display:flex;flex-direction:column;gap:.25rem}
+.sidebar-nav li a{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;border-radius:8px;color:var(--muted);text-decoration:none;font-size:.85rem;font-family:var(--font-mono);transition:.2s;cursor:pointer}
+.sidebar-nav li a:hover,.sidebar-nav li a.active{background:rgba(139,92,246,.08);color:var(--accent)}
+.sidebar-nav li a .icon{font-size:1rem;width:20px;text-align:center}
+.sidebar-footer{margin-top:auto;padding-top:2rem;border-top:1px solid var(--border)}
+.user-chip{display:flex;align-items:center;gap:.75rem;padding:.75rem;background:var(--surface2);border-radius:8px}
+.user-avatar{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent3));border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;color:#fff}
+.user-info .uname{font-size:.85rem;font-weight:700;letter-spacing:-.01em}
+.user-info .urole{font-family:var(--font-mono);font-size:.7rem;color:var(--muted)}
+.main-content{flex:1;padding:2rem;overflow:auto}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:2rem}
+.page-head h2{font-size:1.6rem;font-weight:800;letter-spacing:-.04em}
+.page-head .ts{font-family:var(--font-mono);font-size:.75rem;color:var(--muted);margin-top:.3rem}
+.btn-sm{background:var(--accent);color:#fff;border:none;padding:.6rem 1.25rem;border-radius:6px;font-weight:700;font-size:.8rem;cursor:pointer;font-family:var(--font-mono);transition:.2s}
+.btn-sm:hover{background:#7c3aed}
+.btn-sm.danger{background:var(--accent2);color:#fff}
+.btn-sm.outline{background:transparent;color:var(--accent);border:1px solid rgba(139,92,246,.3)}
+.btn-sm.outline:hover{background:rgba(139,92,246,.08)}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;position:relative;overflow:hidden}
+.stat-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px}
+.stat-card.c1::after{background:var(--accent)}
+.stat-card.c2::after{background:var(--green)}
+.stat-card.c3::after{background:var(--accent2)}
+.stat-card.c4::after{background:var(--yellow)}
+.stat-card .s-label{font-family:var(--font-mono);font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.stat-card .s-val{font-size:2rem;font-weight:800;font-family:var(--font-mono);margin:.35rem 0}
+.stat-card.c1 .s-val{color:var(--accent)}
+.stat-card.c2 .s-val{color:var(--green)}
+.stat-card.c3 .s-val{color:var(--accent2)}
+.stat-card.c4 .s-val{color:var(--yellow)}
+.stat-card .s-delta{font-family:var(--font-mono);font-size:.72rem;color:var(--muted)}
+.grid-2{display:grid;grid-template-columns:1.5fr 1fr;gap:1rem;margin-bottom:2rem}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.panel-head{padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.panel-head h3{font-size:.9rem;font-weight:700;letter-spacing:-.02em}
+.panel-head .ph-badge{font-family:var(--font-mono);font-size:.7rem;color:var(--muted)}
+.panel-body{padding:1.25rem}
+.backup-list{display:flex;flex-direction:column;gap:.5rem}
+.backup-item{display:grid;grid-template-columns:40px 1fr auto auto;align-items:center;gap:1rem;padding:.75rem;border-radius:8px;background:var(--bg);border:1px solid var(--border);transition:.15s}
+.backup-item:hover{border-color:rgba(139,92,246,.2)}
+.bi-num{font-family:var(--font-mono);font-size:.75rem;color:var(--muted);text-align:center}
+.bi-info .bi-name{font-size:.85rem;font-weight:600;letter-spacing:-.01em}
+.bi-info .bi-time{font-family:var(--font-mono);font-size:.72rem;color:var(--muted);margin-top:.15rem}
+.bi-files{font-family:var(--font-mono);font-size:.78rem;color:var(--muted);white-space:nowrap}
+/* RISK GAUGE */
+.risk-gauge-wrap{display:flex;flex-direction:column;gap:1rem;padding:.5rem 0}
+.rg-row{display:flex;align-items:center;gap:.75rem}
+.rg-label{font-family:var(--font-mono);font-size:.72rem;color:var(--muted);width:90px;flex-shrink:0}
+.rg-bar{flex:1;height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.rg-fill{height:100%;border-radius:4px;transition:width 1.5s ease}
+.rg-fill.low{background:var(--green)}
+.rg-fill.med{background:var(--yellow)}
+.rg-fill.high{background:var(--accent2)}
+.rg-val{font-family:var(--font-mono);font-size:.72rem;width:30px;text-align:right;flex-shrink:0}
+
+/* BACKUP FORM */
+.backup-form-wrap{max-width:700px}
+.bf-section{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:1rem}
+.bf-section h3{font-size:1rem;font-weight:700;margin-bottom:1rem;letter-spacing:-.02em}
+.folder-input-wrap{display:flex;gap:1rem;align-items:center}
+.folder-display{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.85rem 1rem;font-family:var(--font-mono);font-size:.85rem;color:var(--muted)}
+.option-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.option-card{border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;cursor:pointer;transition:.2s;background:var(--bg)}
+.option-card:hover{border-color:rgba(139,92,246,.3)}
+.option-card.selected{border-color:var(--accent);background:rgba(139,92,246,.04)}
+.option-card .oc-title{font-size:.9rem;font-weight:700;margin-bottom:.25rem;letter-spacing:-.02em;display:flex;align-items:center;gap:.5rem}
+.option-card .oc-desc{font-family:var(--font-mono);font-size:.75rem;color:var(--muted);line-height:1.5}
+.progress-wrap{display:none;margin-top:1.5rem}
+.progress-label{font-family:var(--font-mono);font-size:.8rem;color:var(--muted);margin-bottom:.5rem;display:flex;justify-content:space-between}
+.progress-bar{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin-bottom:1.5rem}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:3px;width:0;transition:width .4s ease}
+.log-box{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:1rem;font-family:var(--font-mono);font-size:.75rem;line-height:2;max-height:200px;overflow-y:auto}
+.log-box .log-line{display:block}
+.log-box .log-ok{color:var(--green)}
+.log-box .log-warn{color:var(--yellow)}
+.log-box .log-err{color:var(--accent2)}
+.log-box .log-info{color:var(--accent)}
+
+/* RESTORE */
+.restore-list{display:flex;flex-direction:column;gap:.75rem;margin-bottom:1.5rem}
+.restore-item{display:flex;flex-wrap:nowrap;align-items:center;gap:.75rem;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;transition:.2s}
+.restore-item:hover{border-color:rgba(139,92,246,.2)}
+.ri-id{font-family:var(--font-mono);font-size:1rem;font-weight:700;color:var(--accent)}
+.ri-info .ri-path{font-size:.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px}
+.ri-info .ri-time{font-family:var(--font-mono);font-size:.72rem;color:var(--muted);margin-top:.15rem}
+.ri-hash{font-family:var(--font-mono);font-size:.7rem;color:var(--muted)}
+
+/* ALERT BANNER */
+.alert-banner{background:rgba(255,59,107,.08);border:1px solid rgba(255,59,107,.2);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;font-family:var(--font-mono);font-size:.8rem}
+.alert-banner .ab-icon{font-size:1.3rem;flex-shrink:0}
+.alert-banner .ab-text strong{display:block;color:var(--accent2);font-size:.85rem;margin-bottom:.2rem}
+.alert-banner .ab-text span{color:var(--muted)}
+
+/* LANDING SECTIONS */
+.how-section{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.tech-stack{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:2rem}
+.tech-tag{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.4rem .9rem;font-family:var(--font-mono);font-size:.75rem;color:var(--muted);transition:.2s}
+.tech-tag:hover{border-color:var(--accent);color:var(--accent)}
+.cta-section{text-align:center;background:linear-gradient(135deg,rgba(139,92,246,.04),rgba(109,40,217,.04));border-top:1px solid var(--border)}
+.cta-section h2{font-size:clamp(2rem,4vw,3.5rem);font-weight:800;letter-spacing:-.05em;margin-bottom:1rem}
+footer{background:var(--surface);border-top:1px solid var(--border);padding:2rem 3rem;display:flex;align-items:center;justify-content:space-between;font-family:var(--font-mono);font-size:.78rem;color:var(--muted)}
+footer .fl{font-weight:700;color:var(--text);letter-spacing:-.02em}
+
+/* Responsive */
+@media(max-width:768px){
+  nav{padding:1rem;}.nav-links{display:none}
+  .hero h1{font-size:2.5rem}.hero-stats{gap:1.5rem}
+  .stats-row{grid-template-columns:1fr 1fr}.grid-2{grid-template-columns:1fr}
+  .dash-body{grid-template-columns:1fr 1fr}.dash-row2{grid-template-columns:1fr}
+  .app-layout{flex-direction:column}.sidebar{width:100%;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+  .restore-item{flex-wrap:wrap}
+  .ri-hash,.ri-type{display:none}
+}
+
+/* tab system for sidebar */
+.tab-pane{display:none}.tab-pane.active{display:block}
+
+/* ── Universal Upload Drop Zone ─────────────────────────── */
+#drop-zone.dz-over{border-color:var(--accent);background:rgba(139,92,246,.06);}
+.type-badge{display:inline-flex;align-items:center;gap:.3rem;background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.18);border-radius:100px;padding:.22rem .65rem;font-family:var(--font-mono);font-size:.7rem;color:var(--accent)}
+.type-badge.video{background:rgba(124,58,237,.1);border-color:rgba(124,58,237,.3);color:#a78bfa}
+.type-badge.image{background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.3);color:#34d399}
+.type-badge.audio{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3);color:#fcd34d}
+.type-badge.application{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3);color:#fca5a5}
+</style>
+
+
+<script>
+(function nukeBrowserAutofill() {
+  function replaceInput(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    // Clone the node without children — breaks browser autofill binding
+    var clone = el.cloneNode(false);
+    clone.value = '';
+    clone.removeAttribute('autocomplete');
+    clone.setAttribute('autocomplete', 'off');
+    el.parentNode.replaceChild(clone, el);
+  }
+
+  function clearAll() {
+    ['login-user', 'login-pass', 'reg-user', 'reg-pass'].forEach(function(id) {
+      replaceInput(id);
+    });
+  }
+
+  // Fire at every possible autofill timing
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', clearAll);
+  } else {
+    clearAll();
+  }
+  window.addEventListener('load', clearAll);
+  setTimeout(clearAll, 100);
+  setTimeout(clearAll, 500);
+  setTimeout(clearAll, 1500);
+})();
+</script>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <div class="nav-logo"><div class="dot"></div>SecureVault</div>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#how-it-works">How It Works</a></li>
+    <li><a href="#technology">Technology</a></li>
+  </ul>
+  <button class="nav-cta" onclick="showPage('login')">Launch App →</button>
+</nav>
+
+<!-- ═══════════════════════════ HOME PAGE ═══════════════════════════ -->
+<div id="page-home">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-grid"></div>
+    <div class="hero-glow"></div>
+    <div class="hero-badge">🛡 Ransomware-Aware · ECC+AES-256 Hybrid · LSTM Deep Learning · Auto-Isolation</div>
+    <h1>Intelligent<br/><span>Hybrid Backup</span><br/>System</h1>
+    <p>End-to-end encrypted, ransomware-aware backup with smart deduplication, hybrid cloud storage, and self-healing restore capabilities.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="showPage('login')">Get Started →</button>
+      <button class="btn-secondary" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})">See Features</button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="num">ECC+AES</div><div class="lbl">Hybrid Encryption</div></div>
+      <div class="hero-stat"><div class="num">SHA256</div><div class="lbl">Integrity Hashing</div></div>
+      <div class="hero-stat"><div class="num">5x</div><div class="lbl">Retention Policy</div></div>
+      <div class="hero-stat"><div class="num">S3</div><div class="lbl">Cloud Storage</div></div>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <section id="features">
+    <div class="container">
+      <div class="section-label">Core Capabilities</div>
+      <div class="section-title">Everything your data<br/>needs to stay safe.</div>
+      <div class="section-sub">A full suite of intelligent backup features — all working together seamlessly.</div>
+      <div class="features-grid">
+        <div class="feat-card">
+          <div class="feat-icon red">🦠</div>
+          <h3>AI Ransomware Detection + Auto-Isolation</h3>
+          <p>Real-time analysis of file entropy, modification rate, and suspicious extensions. Calculates a risk score and triggers emergency backup + email alert when threshold is exceeded.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon cyan">🧠</div>
+          <h3>Intelligent Backup Mode</h3>
+          <p>Automatically selects Full, Incremental, or Differential backup based on previous backup history and detected changes. Emergency mode forces FULL backup on high-risk detection.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon purple">🔁</div>
+          <h3>Deduplication Engine</h3>
+          <p>SHA-256 hash comparison against the metadata database ensures identical files are never stored twice — reducing storage usage and backup time significantly.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon green">🔐</div>
+          <h3>ECC + AES-256 Hybrid Encryption</h3>
+          <p>Hybrid encryption: ECDH key-exchange on NIST P-256 generates a per-file shared secret; HKDF derives a 256-bit AES key; AES-256-EAX encrypts the data. Every file gets a fresh ephemeral key-pair — providing perfect forward secrecy.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon yellow">☁</div>
+          <h3>Hybrid Cloud Storage</h3>
+          <p>Simultaneous local and AWS S3 cloud storage with automatic retry on failure. Pending sync tracking ensures no backup is ever lost due to a temporary connection issue.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon orange">♻</div>
+          <h3>Self-Healing Restore</h3>
+          <p>Integrity hash verification before every restore. If local backup is corrupted, the system automatically falls back to the cloud copy. Full decompression and decryption pipeline.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD PREVIEW -->
+  <section style="padding:3rem 2rem 6rem">
+    <div class="container">
+      <div class="section-label">Live Dashboard</div>
+      <div class="section-title">Full visibility over<br/>every backup operation.</div>
+      <div class="dashboard-wrap">
+        <div class="dash-topbar">
+          <div class="dot-r"></div><div class="dot-y"></div><div class="dot-g"></div>
+          <span>SecureVault Dashboard — backup_system.db</span>
+        </div>
+        <div class="dash-body">
+          <div class="dash-card"><div class="dc-label">Total Backups</div><div class="dc-val cyan" id="prev-total">9</div><div class="dc-sub">All time records</div></div>
+          <div class="dash-card"><div class="dc-label">Files Backed Up</div><div class="dc-val green" id="prev-files">247</div><div class="dc-sub">Unique files stored</div></div>
+          <div class="dash-card"><div class="dc-label">Avg Risk Score</div><div class="dc-val yellow" id="prev-risk">1.4</div><div class="dc-sub">Low threat level</div></div>
+          <div class="dash-card"><div class="dc-label">Last Backup</div><div class="dc-val red" style="font-size:1rem;padding-top:.5rem">2026-03-26</div><div class="dc-sub">11:40:43 UTC</div></div>
+        </div>
+        <div class="dash-row2">
+          <div class="dash-table">
+            <div class="table-head"><div>ID</div><div>Folder</div><div>Type</div><div>Status</div><div>Risk</div></div>
+            <div class="table-row"><div>#9</div><div style="font-size:.75rem;color:var(--muted)">/docs/projects</div><div><span class="badge inc">INCR</span></div><div><span class="badge ok">✓ OK</span></div><div style="color:var(--green)">0</div></div>
+            <div class="table-row"><div>#8</div><div style="font-size:.75rem;color:var(--muted)">/home/user/data</div><div><span class="badge full">FULL</span></div><div><span class="badge ok">✓ OK</span></div><div style="color:var(--green)">2</div></div>
+            <div class="table-row"><div>#7</div><div style="font-size:.75rem;color:var(--muted)">/var/app/uploads</div><div><span class="badge inc">INCR</span></div><div><span class="badge warn">⚠ WARN</span></div><div style="color:var(--yellow)">5</div></div>
+            <div class="table-row"><div>#6</div><div style="font-size:.75rem;color:var(--muted)">/home/user/docs</div><div><span class="badge full">FULL</span></div><div><span class="badge risk">🚨 HIGH</span></div><div style="color:var(--accent2)">8</div></div>
+          </div>
+          <div class="dash-risk">
+            <div class="risk-title">Threat Analysis</div>
+            <div class="risk-bar-wrap"><div class="risk-bar-label"><span>Entropy Score</span><span>Low</span></div><div class="risk-bar"><div class="risk-bar-fill" style="width:22%;background:var(--green)"></div></div></div>
+            <div class="risk-bar-wrap"><div class="risk-bar-label"><span>Suspicious Ext.</span><span>None</span></div><div class="risk-bar"><div class="risk-bar-fill" style="width:5%;background:var(--green)"></div></div></div>
+            <div class="risk-bar-wrap"><div class="risk-bar-label"><span>Modification Rate</span><span>Medium</span></div><div class="risk-bar"><div class="risk-bar-fill" style="width:55%;background:var(--yellow)"></div></div></div>
+            <div class="risk-bar-wrap"><div class="risk-bar-label"><span>Overall Risk</span><span>Safe</span></div><div class="risk-bar"><div class="risk-bar-fill" style="width:18%;background:var(--green)"></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how-it-works" class="how-section">
+    <div class="container">
+      <div class="section-label">Process Flow</div>
+      <div class="section-title">How it works</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4rem;margin-top:3rem;align-items:start">
+        <div class="flow-steps">
+          <div class="flow-step"><div class="step-num active">1</div><div class="step-content"><h4>Authentication</h4><p>User credentials validated against SQLite database with SHA-256 hashed passwords.</p></div></div>
+          <div class="flow-step"><div class="step-num warn">2</div><div class="step-content"><h4>AI Ransomware Analysis</h4><p>Entropy + extension scan, Random Forest, Decision Tree, Logistic Regression ensemble and LSTM deep-learning model — combined risk score with automatic file isolation.</p></div></div>
+          <div class="flow-step"><div class="step-num" style="border-color:var(--accent);color:var(--accent)">3</div><div class="step-content"><h4>Smart Mode Selection</h4><p>Automatically chooses Full or Incremental backup based on history and current risk level.</p></div></div>
+          <div class="flow-step"><div class="step-num">4</div><div class="step-content"><h4>Deduplication</h4><p>SHA-256 hash lookup prevents duplicate files from being stored — saving space automatically.</p></div></div>
+          <div class="flow-step"><div class="step-num" style="border-color:var(--green);color:var(--green)">5</div><div class="step-content"><h4>Compress → ECC+AES Encrypt → Store</h4><p>ZIP compression, ECC-AES hybrid encryption (P-256 ECDH + AES-256-EAX), SHA-256 integrity hash, then local + AWS S3 upload.</p></div></div>
+          <div class="flow-step"><div class="step-num ok">6</div><div class="step-content"><h4>Self-Healing Restore</h4><p>Hash verification, automatic cloud fallback on corruption, full decrypt and decompress pipeline.</p></div></div>
+        </div>
+        <div>
+          <div class="section-label" style="margin-top:0">Technology Stack</div>
+          <div class="section-title" style="font-size:1.8rem">Built with modern tools</div>
+          <div class="tech-stack">
+            <span class="tech-tag">Python 3.13</span><span class="tech-tag">SQLite3</span><span class="tech-tag">PyCryptodome</span><span class="tech-tag">AES-EAX</span><span class="tech-tag">SHA-256</span><span class="tech-tag">boto3 / AWS S3</span><span class="tech-tag">SMTP / Gmail</span><span class="tech-tag">zipfile</span><span class="tech-tag">hashlib</span><span class="tech-tag">entropy analysis</span><span class="tech-tag">Key Rotation</span><span class="tech-tag">Retention Policy</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section">
+    <div class="container">
+      <div class="section-label">Get Started</div>
+      <h2>Protect your data<br/><span style="color:var(--accent)">right now.</span></h2>
+      <p style="color:var(--muted);font-family:var(--font-mono);margin:1rem auto 2rem;max-width:400px;font-size:.9rem">Register an account and start your first intelligent backup in seconds.</p>
+      <button class="btn-primary" onclick="showPage('login')">Launch SecureVault →</button>
+    </div>
+  </section>
+
+  <footer>
+    <div class="fl">🛡 SecureVault</div>
+    <div>Intelligent Hybrid Backup System — Final Year Project</div>
+    <div>Built with Python · SQLite · AWS S3 · ECC+AES-256 · LSTM · scikit-learn</div>
+  </footer>
+</div>
+
+<!-- ═══════════════════════════ LOGIN PAGE ═══════════════════════════ -->
+<div id="page-login">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div id="auth-msg" class="msg"></div>
+      <div id="auth-login-form">
+        <h2>Welcome back</h2>
+        <p class="sub">Sign in to your SecureVault account</p>
+        <div class="form-group"><label>Username</label><input type="text" id="login-user" placeholder="your_username"/></div>
+        <div class="form-group"><label>Password</label><input type="password" id="login-pass" placeholder="••••••••"/></div>
+        <button class="form-btn" onclick="doLogin()">Sign In →</button>
+        <div class="auth-toggle">Don't have an account? <a onclick="toggleAuth()">Register here</a></div>
+      </div>
+      <div id="auth-register-form" style="display:none">
+        <h2>Create account</h2>
+        <p class="sub">Start protecting your data today</p>
+        <div class="form-group"><label>Username</label><input type="text" id="reg-user" placeholder="choose_username"/></div>
+        <div class="form-group"><label>Password</label><input type="password" id="reg-pass" placeholder="min 6 characters"/></div>
+        <button class="form-btn" onclick="doRegister()">Register Account →</button>
+        <div class="auth-toggle">Already have an account? <a onclick="toggleAuth()">Sign in</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ DASHBOARD APP ═══════════════════════════ -->
+<div id="page-dashboard">
+  <div class="app-layout">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-logo">🛡 <span>Secure</span>Vault</div>
+      <ul class="sidebar-nav">
+        <li><a class="active" onclick="switchTab('tab-overview',this)"><span class="icon">📊</span>Overview</a></li>
+        <li><a onclick="switchTab('tab-backup',this)"><span class="icon">💾</span>New Backup</a></li>
+        <li><a onclick="switchTab('tab-restore',this)"><span class="icon">♻</span>Restore</a></li>
+        <li><a onclick="switchTab('tab-logs',this)"><span class="icon">📋</span>Backup Logs</a></li>
+        <li><a onclick="switchTab('tab-settings',this)"><span class="icon">⚙</span>Settings</a></li>
+        <li><a onclick="switchTab('tab-quarantine',this)"><span class="icon">🔒</span>Quarantine</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar" id="user-avatar">U</div>
+          <div class="user-info"><div class="uname" id="user-display">User</div><div class="urole">Administrator</div></div>
+        </div>
+        <button class="btn-sm outline" style="width:100%;margin-top:.75rem" onclick="doLogout()">Sign Out</button>
+      </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main-content">
+
+      <!-- OVERVIEW TAB -->
+      <div class="tab-pane active" id="tab-overview">
+        <div class="page-head">
+          <div><h2>Dashboard Overview</h2><div class="ts" id="dash-time"></div></div>
+          <button class="btn-sm" onclick="switchTab('tab-backup',document.querySelector('.sidebar-nav li:nth-child(2) a'))">+ New Backup</button>
+        </div>
+        <div id="risk-alert" class="alert-banner" style="display:none">
+          <div class="ab-icon">🚨</div>
+          <div class="ab-text"><strong>High Ransomware Risk Detected!</strong><span>Emergency backup was triggered. Email alert sent to administrator.</span></div>
+        </div>
+        <div class="stats-row">
+          <div class="stat-card c1"><div class="s-label">Total Backups</div><div class="s-val" id="stat-total">0</div><div class="s-delta">All time</div></div>
+          <div class="stat-card c2"><div class="s-label">Files Backed Up</div><div class="s-val" id="stat-files">0</div><div class="s-delta">Unique files</div></div>
+          <div class="stat-card c3"><div class="s-label">Avg Risk Score</div><div class="s-val" id="stat-risk">—</div><div class="s-delta">Threat level</div></div>
+          <div class="stat-card c4"><div class="s-label">Last Backup</div><div class="s-val" style="font-size:1rem" id="stat-last">—</div><div class="s-delta">Most recent</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h3>Recent Backups</h3><span class="ph-badge" id="panel-count">0 records</span></div>
+            <div class="panel-body"><div class="backup-list" id="recent-backups"></div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>System Health</h3><span class="ph-badge" id="health-status">Healthy</span></div>
+            <div class="panel-body">
+              <div class="risk-gauge-wrap" id="health-gauges">
+                <div class="rg-row"><div class="rg-label">Encryption</div><div class="rg-bar"><div class="rg-fill low" style="width:100%"></div></div><div class="rg-val" style="color:var(--green)">OK</div></div>
+                <div class="rg-row"><div class="rg-label">Database</div><div class="rg-bar"><div class="rg-fill low" style="width:100%"></div></div><div class="rg-val" style="color:var(--green)">OK</div></div>
+                <div class="rg-row"><div class="rg-label">Cloud Sync</div><div class="rg-bar"><div class="rg-fill med" style="width:70%"></div></div><div class="rg-val" style="color:var(--yellow)">S3</div></div>
+                <div class="rg-row"><div class="rg-label">Risk Level</div><div class="rg-bar"><div class="rg-fill" id="risk-gauge-fill" style="width:20%"></div></div><div class="rg-val" id="risk-gauge-val" style="color:var(--green)">Low</div></div>
+                <div class="rg-row"><div class="rg-label">Retention</div><div class="rg-bar"><div class="rg-fill low" style="width:100%"></div></div><div class="rg-val" style="color:var(--green)">5x</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BACKUP TAB -->
+      <div class="tab-pane" id="tab-backup">
+        <div class="page-head"><div><h2>Start Backup</h2><div class="ts">Backup anything — files, images, videos, documents, archives</div></div></div>
+        <div class="backup-form-wrap">
+
+          <!-- SOURCE SELECTOR: tabs for Upload vs Folder Path -->
+          <div class="bf-section">
+            <h3>📂 Select What to Backup</h3>
+            <div style="display:flex;gap:.5rem;margin-bottom:1.25rem">
+              <button id="src-tab-upload" onclick="switchSrcTab('upload')" class="btn-sm" style="flex:1">⬆ Upload Files / Folder</button>
+              <button id="src-tab-path" onclick="switchSrcTab('path')" class="btn-sm outline" style="flex:1">🗂 Enter Folder Path</button>
+            </div>
+
+            <!-- UPLOAD PANEL -->
+            <div id="src-panel-upload">
+              <!-- Drag & Drop zone -->
+              <div id="drop-zone"
+                   ondragover="event.preventDefault();this.classList.add('dz-over')"
+                   ondragleave="this.classList.remove('dz-over')"
+                   ondrop="handleDrop(event)"
+                   style="border:2px dashed var(--border);border-radius:12px;padding:2.5rem 1.5rem;text-align:center;cursor:pointer;transition:.2s;background:rgba(139,92,246,.02)"
+                   onclick="document.getElementById('file-picker').click()">
+                <div style="font-size:2.5rem;margin-bottom:.75rem">📥</div>
+                <div style="font-weight:700;margin-bottom:.35rem">Drag &amp; drop files or folders here</div>
+                <div style="font-family:var(--font-mono);font-size:.78rem;color:var(--muted)">Images · Videos · Documents · Audio · Archives · Code · Anything</div>
+                <div style="margin-top:1.25rem;display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap">
+                  <button class="btn-sm outline" onclick="event.stopPropagation();document.getElementById('file-picker').click()">Browse Files</button>
+                  <button class="btn-sm outline" onclick="event.stopPropagation();document.getElementById('folder-picker').click()">Browse Folder</button>
+                </div>
+              </div>
+
+              <!-- Hidden inputs -->
+              <input type="file" id="file-picker"   multiple style="display:none" onchange="addFiles(this.files)"/>
+              <input type="file" id="folder-picker" multiple webkitdirectory style="display:none" onchange="addFiles(this.files)"/>
+
+              <!-- File preview list -->
+              <div id="file-preview-wrap" style="display:none;margin-top:1rem">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+                  <span style="font-family:var(--font-mono);font-size:.8rem;font-weight:700" id="file-count-label">0 files selected</span>
+                  <button class="btn-sm outline" style="padding:.3rem .75rem;font-size:.72rem" onclick="clearFiles()">✕ Clear</button>
+                </div>
+                <!-- type badges -->
+                <div id="type-badge-row" style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.85rem"></div>
+                <!-- file list -->
+                <div id="file-list-preview" style="max-height:180px;overflow-y:auto;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.6rem .85rem;font-family:var(--font-mono);font-size:.75rem;color:var(--muted)"></div>
+              </div>
+
+              <!-- Base path input — shown only in secure mode -->
+              <div id="base-path-wrap" style="display:none;margin-top:1rem;background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.25);border-radius:10px;padding:.9rem 1rem">
+                <div style="font-family:var(--font-mono);font-size:.78rem;font-weight:700;color:#c4b5fd;margin-bottom:.5rem">🔒 Secure Mode — Original Location on Your Device</div>
+                <div style="font-family:var(--font-mono);font-size:.73rem;color:var(--muted);margin-bottom:.65rem;line-height:1.6">
+                  Paste the full folder path where these files currently live on your device.<br>
+                  This is used to generate a delete script that removes the originals automatically.
+                </div>
+                <input type="text" id="base-path-input"
+                  placeholder="e.g.  C:\Users\Subashini\Desktop\exp\quiz"
+                  style="width:100%;background:var(--bg);border:1px solid rgba(139,92,246,.35);border-radius:7px;padding:.75rem 1rem;color:var(--text);font-family:var(--font-mono);font-size:.82rem;outline:none"/>
+                <div style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);margin-top:.4rem">
+                  Where to find it: open File Explorer → navigate to the folder → copy the address bar
+                </div>
+              </div>
+            </div>
+
+            <!-- FOLDER PATH PANEL (original) -->
+            <div id="src-panel-path" style="display:none">
+              <div class="folder-input-wrap">
+                <div class="folder-display" id="folder-display">No folder selected — enter path below</div>
+              </div>
+              <div class="form-group" style="margin-top:1rem;margin-bottom:0">
+                <label>Folder Path</label>
+                <input type="text" id="folder-path-input" placeholder="e.g. /home/user/documents or C:\Users\data" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.85rem 1rem;color:var(--text);font-family:var(--font-mono);font-size:.85rem;outline:none;width:100%"/>
+              </div>
+            </div>
+          </div>
+          <div class="bf-section">
+            <h3>⚙ Backup Type</h3>
+            <div class="option-grid">
+              <div class="option-card selected" onclick="selectOption(this,'mode','auto')"><div class="oc-title">🧠 Auto Mode</div><div class="oc-desc">Automatically selects Full or Incremental based on your backup history</div></div>
+              <div class="option-card" onclick="selectOption(this,'mode','full')"><div class="oc-title">💾 Force Full</div><div class="oc-desc">Backup all files regardless of previous backup state</div></div>
+            </div>
+          </div>
+          <div class="bf-section">
+            <h3>🔐 Security Mode</h3>
+            <div class="option-grid">
+              <div class="option-card" onclick="selectOption(this,'security','secure')" style="border-color:rgba(124,58,237,.3)">
+                <div class="oc-title" style="color:#a78bfa">🔒 Secure Mode</div>
+                <div class="oc-desc">Original files are <strong style="color:#c4b5fd">moved to a hidden, protected folder</strong> after backup. They disappear from their original location — only visible after restore.</div>
+              </div>
+              <div class="option-card selected" onclick="selectOption(this,'security','normal')">
+                <div class="oc-title">👁 Normal Mode</div>
+                <div class="oc-desc">Original files remain in place. Backup copies are stored separately as encrypted files.</div>
+              </div>
+            </div>
+            <div id="secure-warning-note" style="display:none;margin-top:1rem;background:rgba(124,58,237,.12);border:1px solid rgba(124,58,237,.35);border-radius:8px;padding:.85rem 1rem;font-family:var(--font-mono);font-size:.78rem;color:#c4b5fd;gap:.6rem;align-items:flex-start;flex-direction:column">
+              <div><strong>⚠️ Secure Mode Active</strong></div>
+              <div id="secure-note-folder">📁 <strong>Folder mode:</strong> After backup, original files are <strong>moved</strong> to <code>secure_storage/</code>. Folder will appear empty. Use <strong>Restore</strong> to bring them back.</div>
+              <div id="secure-note-upload" style="margin-top:.5rem">⬆ <strong>Upload mode:</strong> After backup, uploaded files are automatically <strong>moved to hidden secure storage</strong> — just like folder mode. They disappear from the staging area. Use <strong>Restore</strong> to bring them back.</div>
+            </div>
+          </div>
+          <div class="bf-section" style="display:flex;justify-content:space-between;align-items:center;padding:1.25rem 1.5rem">
+            <div>
+              <div style="font-size:.9rem;font-weight:700">Ready to backup</div>
+              <div style="font-family:var(--font-mono);font-size:.75rem;color:var(--muted);margin-top:.2rem">Ransomware scan will run automatically before backup</div>
+            </div>
+            <button class="btn-sm" onclick="startBackup()" id="backup-start-btn">Start Backup →</button>
+          </div>
+          <div class="progress-wrap" id="backup-progress">
+            <div class="progress-label"><span id="progress-label-text">Initializing...</span><span id="progress-pct">0%</span></div>
+            <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+            <div class="log-box" id="backup-log"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESTORE TAB -->
+      <div class="tab-pane" id="tab-restore">
+        <div class="page-head"><div><h2>Restore Backup</h2><div class="ts">Self-healing restore with integrity verification</div></div></div>
+        <div class="restore-list" id="restore-list"></div>
+        <div id="no-backups-msg" style="text-align:center;padding:3rem;font-family:var(--font-mono);color:var(--muted);font-size:.85rem">No backups found. Start a backup first.</div>
+      </div>
+
+      <!-- LOGS TAB -->
+      <div class="tab-pane" id="tab-logs">
+        <div class="page-head"><div><h2>Backup Logs</h2><div class="ts">Complete history of all backup operations</div></div>
+        <button class="btn-sm outline" onclick="clearLogs()">Clear Logs</button></div>
+        <div class="panel">
+          <div class="panel-head"><h3>All Records</h3><span class="ph-badge" id="log-count">0 entries</span></div>
+          <div style="overflow-x:auto">
+            <div class="table-head" style="grid-template-columns:50px 1fr 90px 80px 80px 80px 80px 90px">
+              <div>ID</div><div>Folder</div><div>Type</div><div>Files</div><div>New</div><div>Risk</div><div>Mode</div><div>Timestamp</div>
+            </div>
+            <div id="logs-table"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS TAB -->
+      <div class="tab-pane" id="tab-settings">
+        <div class="page-head"><div><h2>System Settings</h2><div class="ts">Configure your personal backup settings</div></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;max-width:700px">
+          <div class="bf-section">
+            <h3>🗑 Retention Policy</h3>
+            <div class="form-group" style="margin-top:1rem;margin-bottom:.5rem">
+              <label>Keep last N backups</label>
+              <input type="number" id="setting-retention" value="5" min="1" max="50" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;color:var(--text);font-family:var(--font-mono);font-size:.85rem;outline:none;width:100%"/>
+            </div>
+            <div style="font-family:var(--font-mono);font-size:.75rem;color:var(--muted)">Older backups are deleted automatically</div>
+          </div>
+          <div class="bf-section">
+            <h3>🚨 Risk Threshold</h3>
+            <div class="form-group" style="margin-top:1rem;margin-bottom:.5rem">
+              <label>Alert when risk score exceeds</label>
+              <input type="number" id="setting-risk" value="2" min="1" max="20" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;color:var(--text);font-family:var(--font-mono);font-size:.85rem;outline:none;width:100%"/>
+            </div>
+            <div style="font-family:var(--font-mono);font-size:.75rem;color:var(--muted)">Email alert triggered above this score</div>
+          </div>
+          <div class="bf-section">
+            <h3>📧 Email Alerts</h3>
+            <div class="form-group" style="margin-top:1rem;margin-bottom:.5rem">
+              <label>Alert recipient</label>
+              <input type="email" id="setting-email" placeholder="your@email.com" value="subashinir2025@gmail.com" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;color:var(--text);font-family:var(--font-mono);font-size:.85rem;outline:none;width:100%"/>
+            </div>
+          </div>
+
+          <!-- Email Test Card -->
+          <div class="bf-section" style="border:1px solid rgba(139,92,246,.35);background:rgba(139,92,246,.07)">
+            <h3 style="color:#a78bfa">📧 Email Alert Configuration</h3>
+            <div style="font-family:var(--font-mono);font-size:.8rem;color:var(--muted);margin-bottom:1rem;line-height:1.7">
+              Alerts are sent to <strong style="color:#c4b5fd">subashinir2025@gmail.com</strong><br>
+              from <strong style="color:#c4b5fd">subashinichitra2005@gmail.com</strong> via Gmail SMTP.<br>
+              You will receive an email when ransomware is detected or files are quarantined.
+            </div>
+            <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
+              <button class="btn-sm" onclick="sendTestEmail(this)" style="min-width:160px">
+                📨 Send Test Email
+              </button>
+              <div id="test-email-status" style="font-family:var(--font-mono);font-size:.78rem;display:none"></div>
+            </div>
+            <div style="margin-top:1rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;font-family:var(--font-mono);font-size:.73rem;color:var(--muted);line-height:1.8">
+              <strong style="color:#c4b5fd">If you don't receive emails:</strong><br>
+              1. Go to <a href="https://myaccount.google.com/apppasswords" target="_blank" style="color:#8b5cf6">myaccount.google.com/apppasswords</a><br>
+              2. Sign in as <strong>subashinichitra2005@gmail.com</strong><br>
+              3. Create a new App Password for "Mail"<br>
+              4. Update SENDER_PASSWORD in <code>backup/email_alert.py</code><br>
+              5. Make sure 2-Step Verification is turned ON
+            </div>
+          </div>
+        </div>
+
+        <!-- ☁ Per-user Cloud Storage — full width -->
+        <div class="bf-section" style="margin-top:1rem;max-width:700px;border:1px solid rgba(124,58,237,.4);background:rgba(124,58,237,.07)">
+          <h3 style="color:#a78bfa">☁ Your Personal Cloud Storage (AWS S3)</h3>
+          <div id="cloud-not-configured" style="display:none;background:rgba(255,180,0,.08);border:1px solid rgba(255,180,0,.3);border-radius:8px;padding:.75rem 1rem;font-family:var(--font-mono);font-size:.78rem;color:var(--yellow);margin-bottom:1rem">
+            ⚠️ You have not configured your cloud storage yet. Backups will be stored locally only until you set this up.
+          </div>
+          <div id="cloud-configured-badge" style="display:none;background:rgba(0,200,100,.08);border:1px solid rgba(0,200,100,.3);border-radius:8px;padding:.75rem 1rem;font-family:var(--font-mono);font-size:.78rem;color:var(--green);margin-bottom:1rem">
+            ✅ Cloud storage is configured. Your backups upload to your own S3 bucket.
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+            <div class="form-group" style="margin-bottom:0">
+              <label>AWS Access Key ID</label>
+              <input type="password" id="setting-aws-key" placeholder="AKIA..." autocomplete="off" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;color:var(--text);font-family:var(--font-mono);font-size:.85rem;outline:none;width:100%"/>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label>AWS Secret Access Key</label>
+              <input type="password" id="setting-aws-secret" placeholder="••••••••••••" autocomplete="off" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;color:var(--text);font-family:var(--font-mono);font-size:.85rem;outline:none;width:100%"/>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label>Your S3 Bucket Name</label>
+              <input type="text" id="setting-bucket" placeholder="my-backup-bucket" autocomplete="off" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;color:var(--text);font-family:var(--font-mono);font-size:.85rem;outline:none;width:100%"/>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label>Region</label>
+              <input type="text" id="setting-region" placeholder="ap-south-1" autocomplete="off" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;color:var(--text);font-family:var(--font-mono);font-size:.85rem;outline:none;width:100%"/>
+            </div>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:.72rem;color:var(--muted);margin-top:.75rem">
+            🔒 Each user uses their own S3 bucket — your credentials are stored privately and never shared with other users.
+          </div>
+        </div>
+
+        <button class="btn-sm" style="margin-top:1.5rem" onclick="saveSettings()">Save Settings</button>
+        <div id="settings-msg" style="display:none;margin-top:1rem;font-family:var(--font-mono);font-size:.8rem;color:var(--green)">✓ Settings saved successfully</div>
+      </div>
+
+      <!-- QUARANTINE TAB -->
+      <div class="tab-pane" id="tab-quarantine">
+        <div class="page-head"><h2 class="ph-title">🔒 Quarantine Manager</h2><p class="ph-sub">Auto-isolated suspicious files. Restore or permanently delete.</p></div>
+        <div class="bf-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+            <h3 style="margin:0">Quarantined Sessions</h3>
+            <button class="btn-sm" onclick="loadQuarantine()">↻ Refresh</button>
+          </div>
+          <div id="quarantine-list"><div style="font-family:var(--font-mono);font-size:.82rem;color:var(--muted);padding:2rem 0;text-align:center">Loading quarantine data…</div></div>
+        </div>
+      </div>
+    </div><!-- /main-content -->
+  </div><!-- /app-layout -->
+</div><!-- /page-dashboard -->
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  SecureVault — Real Flask API Integration
+// ═══════════════════════════════════════════════════════════════
+const API = 'http://localhost:5000/api';
+let currentUser = null; // { user_id, username }
+let selectedSecure = false;
+
+// ── Page Routing ─────────────────────────────────────────────
+function showPage(p){
+  ['page-home','page-login','page-dashboard'].forEach(id=>{
+    document.getElementById(id).style.display='none';
+  });
+  document.getElementById('page-'+p).style.display='block';
+  if(p==='dashboard') refreshDashboard();
+}
+document.getElementById('page-home').style.display='block';
+
+// ── Helpers ──────────────────────────────────────────────────
+function showMsg(id, type, text){
+  const el=document.getElementById(id);
+  el.className='msg '+type; el.textContent=text; el.style.display='block';
+  setTimeout(()=>el.style.display='none',4000);
+}
+async function api(path, opts={}){
+  const res = await fetch(API+path, {headers:{'Content-Type':'application/json'}, ...opts});
+  return res.json();
+}
+
+// ── Tabs ─────────────────────────────────────────────────────
+function switchTab(tabId, el){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-nav a').forEach(a=>a.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  if(el) el.classList.add('active');
+  if(tabId==='tab-restore') buildRestoreList();
+  if(tabId==='tab-logs') buildLogsTable();
+  if(tabId==='tab-settings') loadCloudSettings();
+  if(tabId==='tab-quarantine') loadQuarantine();
+}
+
+// ── Auth ─────────────────────────────────────────────────────
+function toggleAuth(){
+  const lf=document.getElementById('auth-login-form');
+  const rf=document.getElementById('auth-register-form');
+  lf.style.display=lf.style.display==='none'?'block':'none';
+  rf.style.display=rf.style.display==='none'?'block':'none';
+}
+
+async function doRegister(){
+  const u=document.getElementById('reg-user').value.trim();
+  const p=document.getElementById('reg-pass').value;
+  if(!u||!p){showMsg('auth-msg','error','Please fill all fields.');return;}
+  if(p.length<6){showMsg('auth-msg','error','Password must be at least 6 characters.');return;}
+  const res = await api('/register',{method:'POST',body:JSON.stringify({username:u,password:p})});
+  if(res.success){ showMsg('auth-msg','success',res.message); setTimeout(toggleAuth,1500); }
+  else showMsg('auth-msg','error',res.message);
+}
+
+async function doLogin(){
+  const u=document.getElementById('login-user').value.trim();
+  const p=document.getElementById('login-pass').value;
+  if(!u||!p){showMsg('auth-msg','error','Please fill all fields.');return;}
+  const res = await api('/login',{method:'POST',body:JSON.stringify({username:u,password:p})});
+  if(res.success){
+    currentUser = {user_id:res.user_id, username:res.username};
+    document.getElementById('user-display').textContent = res.username;
+    document.getElementById('user-avatar').textContent = res.username[0].toUpperCase();
+    // ✅ Clear credentials from fields immediately after login
+    document.getElementById('login-user').value = '';
+    document.getElementById('login-pass').value = '';
+    showPage('dashboard');
+  } else {
+    showMsg('auth-msg','error', res.message||'Login failed.');
+  }
+}
+
+function doLogout(){
+  currentUser = null;
+  // Clear all displayed data so next user sees a clean slate
+  document.getElementById('stat-total').textContent = '0';
+  document.getElementById('stat-files').textContent = '0';
+  document.getElementById('stat-risk').textContent = '—';
+  document.getElementById('stat-last').textContent = '—';
+  document.getElementById('panel-count').textContent = '0 records';
+  document.getElementById('recent-backups').innerHTML = '';
+  document.getElementById('restore-list').innerHTML = '';
+  if(document.getElementById('logs-table')) document.getElementById('logs-table').innerHTML = '';
+  document.getElementById('backup-log').innerHTML = '';
+  document.getElementById('backup-progress').style.display = 'none';
+  // ✅ Clear folder path completely
+  document.getElementById('folder-path-input').value = '';
+  document.getElementById('folder-display').textContent = 'No folder selected — enter path below';
+  document.getElementById('folder-display').style.color = '';
+  document.getElementById('user-display').textContent = 'User';
+  document.getElementById('user-avatar').textContent = 'U';
+  // ✅ Clear login and register form fields
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  document.getElementById('reg-user').value = '';
+  document.getElementById('reg-pass').value = '';
+  // ✅ Make sure login form is shown (not register form)
+  document.getElementById('auth-login-form').style.display = 'block';
+  document.getElementById('auth-register-form').style.display = 'none';
+  document.getElementById('setting-aws-key').value = '';
+  document.getElementById('setting-aws-secret').value = '';
+  document.getElementById('setting-bucket').value = '';
+  document.getElementById('setting-region').value = '';
+  document.getElementById('cloud-configured-badge').style.display = 'none';
+  document.getElementById('cloud-not-configured').style.display = 'none';
+  // Reset security mode selection to Normal
+  selectedSecure = false;
+  document.getElementById('secure-warning-note').style.display = 'none';
+  document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+  showPage('home');
+}
+
+// ── Dashboard ─────────────────────────────────────────────────
+async function sendTestEmail(btn){
+  btn.disabled = true;
+  btn.textContent = '⏳ Sending...';
+  const status = document.getElementById('test-email-status');
+  status.style.display = 'none';
+  try {
+    const r = await fetch(API+'/test-email', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body:'{}'});
+    const d = await r.json();
+    status.style.display = 'block';
+    if(d.success){
+      status.style.color = 'var(--green)';
+      status.textContent = '✅ ' + d.message;
+      btn.textContent = '✅ Sent!';
+    } else {
+      status.style.color = 'var(--accent2)';
+      status.textContent = '❌ ' + d.message;
+      btn.textContent = '❌ Failed';
+    }
+  } catch(e){
+    status.style.display='block';
+    status.style.color='var(--accent2)';
+    status.textContent='❌ Network error: '+e;
+    btn.textContent='❌ Failed';
+  }
+  setTimeout(()=>{btn.disabled=false; btn.textContent='📨 Send Test Email';}, 4000);
+}
+
+async function refreshDashboard(){
+  if(!currentUser) return;
+  document.getElementById('dash-time').textContent = 'Updating...';
+
+  // Real stats from DB
+  const data = await api(`/dashboard?user_id=${currentUser.user_id}`);
+  document.getElementById('stat-total').textContent = data.total_backups;
+  document.getElementById('stat-files').textContent = data.total_files;
+  document.getElementById('stat-risk').textContent = data.total_backups ? data.average_risk : '—';
+  document.getElementById('stat-last').textContent = data.last_backup !== 'No backups yet'
+    ? data.last_backup.split(' ')[0] : '—';
+  document.getElementById('panel-count').textContent = data.total_backups + ' records';
+  document.getElementById('dash-time').textContent = 'Updated: '+new Date().toLocaleTimeString();
+
+  // Risk gauge
+  const avgRisk = data.average_risk||0;
+  const rgf=document.getElementById('risk-gauge-fill');
+  const rgv=document.getElementById('risk-gauge-val');
+  if(rgf){ rgf.style.width=Math.min(100,(avgRisk/20)*100)+'%'; rgf.className='rg-fill '+(avgRisk>5?'high':avgRisk>2?'med':'low'); }
+  if(rgv){ rgv.textContent=avgRisk>5?'High':avgRisk>2?'Med':'Low'; rgv.style.color=avgRisk>5?'var(--accent2)':avgRisk>2?'var(--yellow)':'var(--green)'; }
+
+  // Real backup list
+  const backups = await api(`/backups?user_id=${currentUser.user_id}`);
+  const list=document.getElementById('recent-backups');
+  list.innerHTML='';
+  if(!backups.length){
+    list.innerHTML='<div style="font-family:var(--font-mono);font-size:.8rem;color:var(--muted);padding:.5rem">No backups yet. Start your first backup!</div>';
+    document.getElementById('risk-alert').style.display='none';
+    return;
+  }
+  backups.slice(0,5).forEach(b=>{
+    const riskClass=b.risk_score>4?'risk':b.risk_score>1?'warn':'ok';
+    const riskLabel=b.risk_score>4?'🚨 High':b.risk_score>1?'⚠ Med':'✓ Safe';
+    const secBadge=b.backup_mode==='SECURE'?'<span class="badge" style="background:rgba(124,58,237,.25);color:#c4b5fd;border:1px solid rgba(124,58,237,.4)">🔒 Secure</span>':'<span class="badge" style="background:rgba(100,100,100,.2);color:var(--muted)">📂 Normal</span>';
+    list.innerHTML+=`<div class="backup-item">
+      <div class="bi-num">#${b.id}</div>
+      <div class="bi-info"><div class="bi-name">${(b.folder_path==='Uploaded Files'||b.folder_path&&b.folder_path.startsWith('uploads_staging'))?'📤 Uploaded Files':(b.folder_path||'Unknown')}</div><div class="bi-time">${(b.timestamp||'').replace('T',' ').split('.')[0]}</div></div>
+      <div class="bi-files">${b.new_files||0} new / ${b.total_files||0} total</div>
+      <span class="badge ${b.backup_type==='FULL'?'full':'inc'}">${b.backup_type||'INCR'}</span>
+      ${secBadge}
+      <span class="badge ${riskClass}">${riskLabel}</span>
+    </div>`;
+  });
+  const alert=document.getElementById('risk-alert');
+  if(alert) alert.style.display=(backups[0]&&backups[0].risk_score>5)?'flex':'none';
+}
+
+// ── Backup ────────────────────────────────────────────────────
+let selectedMode='auto';
+
+function selectOption(el, group, val){
+  el.closest('.option-grid').querySelectorAll('.option-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  if(group==='mode') selectedMode=val;
+  if(group==='security'){
+    selectedSecure=(val==='secure');
+    // Show/hide the warning note
+    const note=document.getElementById('secure-warning-note');
+    if(note){
+      note.style.display=selectedSecure?'flex':'none';
+      if(selectedSecure){
+        const isUpload = document.getElementById('src-panel-upload') &&
+                         document.getElementById('src-panel-upload').style.display !== 'none';
+        const nf = document.getElementById('secure-note-folder');
+        const nu = document.getElementById('secure-note-upload');
+        if(nf) nf.style.display = isUpload ? 'none' : '';
+        if(nu) nu.style.display = isUpload ? '' : 'none';
+      }
+    }
+    // Show/hide base-path input (only for upload + secure)
+    const bpw = document.getElementById('base-path-wrap');
+    if(bpw){
+      const isUp = document.getElementById('src-panel-upload') &&
+                   document.getElementById('src-panel-upload').style.display !== 'none';
+      bpw.style.display = (selectedSecure && isUp) ? '' : 'none';
+    }
+  }
+}
+
+function logLine(msg, type='info'){
+  const box=document.getElementById('backup-log');
+  const line=document.createElement('span');
+  line.className='log-line log-'+type;
+  line.textContent='['+new Date().toLocaleTimeString()+'] '+msg;
+  box.appendChild(line); box.appendChild(document.createElement('br'));
+  box.scrollTop=box.scrollHeight;
+}
+
+function setProgress(pct, label){
+  document.getElementById('progress-fill').style.width=pct+'%';
+  document.getElementById('progress-pct').textContent=pct+'%';
+  document.getElementById('progress-label-text').textContent=label;
+}
+
+
+// ── Universal Upload State ────────────────────────────────
+let _stagedFiles = [];   // DataTransfer / FileList accumulator
+
+function switchSrcTab(which){
+  document.getElementById('src-panel-upload').style.display = which==='upload' ? '' : 'none';
+  document.getElementById('src-panel-path').style.display   = which==='path'   ? '' : 'none';
+  document.getElementById('src-tab-upload').className = which==='upload' ? 'btn-sm' : 'btn-sm outline';
+  document.getElementById('src-tab-path').className   = which==='path'   ? 'btn-sm' : 'btn-sm outline';
+  // Update secure mode note if visible
+  if(selectedSecure){
+    const nf = document.getElementById('secure-note-folder');
+    const nu = document.getElementById('secure-note-upload');
+    if(nf) nf.style.display = which==='upload' ? 'none' : '';
+    if(nu) nu.style.display = which==='upload' ? '' : 'none';
+  }
+  // show/hide base-path input
+  const bpw = document.getElementById('base-path-wrap');
+  if(bpw) bpw.style.display = (selectedSecure && which==='upload') ? '' : 'none';
+}
+
+const TYPE_ICONS = {
+  image:'🖼', video:'🎬', audio:'🎵', text:'📄',
+  application:'📦', font:'🔤', model:'🧊'
+};
+
+function fileCategory(f){
+  const m = f.type ? f.type.split('/')[0] : '';
+  if(m) return m;
+  const ext = f.name.split('.').pop().toLowerCase();
+  const MAP = {jpg:'image',jpeg:'image',png:'image',gif:'image',webp:'image',bmp:'image',svg:'image',
+    mp4:'video',mkv:'video',avi:'video',mov:'video',wmv:'video',flv:'video',webm:'video',
+    mp3:'audio',wav:'audio',flac:'audio',aac:'audio',ogg:'audio',m4a:'audio',
+    pdf:'document',doc:'document',docx:'document',xls:'document',xlsx:'document',
+    ppt:'document',pptx:'document',txt:'text',md:'text',csv:'text',
+    zip:'archive',rar:'archive','7z':'archive',tar:'archive',gz:'archive',
+    py:'code',js:'code',html:'code',css:'code',java:'code',cpp:'code',c:'code',ts:'code'};
+  return MAP[ext] || 'other';
+}
+
+function addFiles(fileList){
+  for(const f of fileList) _stagedFiles.push(f);
+  renderFilePreview();
+}
+
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('dz-over');
+  const items = e.dataTransfer.items;
+  if(items){
+    for(const item of items){
+      const entry = item.webkitGetAsEntry && item.webkitGetAsEntry();
+      if(entry && entry.isDirectory){
+        _traverseEntry(entry, '');
+      } else {
+        const f = item.getAsFile();
+        if(f) _stagedFiles.push(f);
+      }
+    }
+    // slight delay to let async traversal collect files
+    setTimeout(renderFilePreview, 300);
+  } else {
+    addFiles(e.dataTransfer.files);
+  }
+}
+
+function _traverseEntry(entry, path){
+  if(entry.isFile){
+    entry.file(f => { Object.defineProperty(f,'name',{value:path+f.name}); _stagedFiles.push(f); renderFilePreview(); });
+  } else if(entry.isDirectory){
+    const reader = entry.createReader();
+    reader.readEntries(entries => entries.forEach(e => _traverseEntry(e, path+entry.name+'/')));
+  }
+}
+
+function clearFiles(){
+  _stagedFiles = [];
+  renderFilePreview();
+}
+
+function renderFilePreview(){
+  const wrap = document.getElementById('file-preview-wrap');
+  const count = document.getElementById('file-count-label');
+  const list  = document.getElementById('file-list-preview');
+  const badges= document.getElementById('type-badge-row');
+  if(!_stagedFiles.length){
+    wrap.style.display='none'; return;
+  }
+  wrap.style.display='';
+  count.textContent = _stagedFiles.length + ' file' + (_stagedFiles.length>1?'s':'') + ' selected';
+
+  // build category counts
+  const cats = {};
+  _stagedFiles.forEach(f => { const c=fileCategory(f); cats[c]=(cats[c]||0)+1; });
+  badges.innerHTML = Object.entries(cats).map(([cat,n])=>
+    `<span class="type-badge ${cat}">${TYPE_ICONS[cat]||'📁'} ${cat} × ${n}</span>`
+  ).join('');
+
+  // show first 40 files
+  const shown = _stagedFiles.slice(0,40);
+  list.innerHTML = shown.map(f =>
+    `<div style="padding:.18rem 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${TYPE_ICONS[fileCategory(f)]||'📁'} ${f.webkitRelativePath||f.name}</div>`
+  ).join('') + (_stagedFiles.length>40 ? `<div style="color:var(--accent);margin-top:.25rem">… and ${_stagedFiles.length-40} more</div>` : '');
+}
+
+async function startBackup(){
+  if(!currentUser){ alert('Please log in first.'); return; }
+
+  // Detect which source mode is active
+  const uploadPanelVisible = document.getElementById('src-panel-upload').style.display !== 'none';
+  const isUploadMode = uploadPanelVisible;
+
+  if(selectedSecure){
+    const isUploadMode = document.getElementById('src-panel-upload').style.display !== 'none';
+    const secureMsg = isUploadMode
+      ? '⚠️ SECURE MODE (Upload):\n\nAfter backup completes, your uploaded files will be MOVED to hidden secure storage and will disappear.\n\nThey can be recovered using the Restore feature — same as folder mode.\n\nContinue?'
+      : '⚠️ SECURE MODE (Folder):\n\nAfter backup completes, your original files will be MOVED to secure storage and will DISAPPEAR from their current location.\n\nThey can only be recovered using the Restore feature.\n\nContinue?';
+    const ok = confirm(secureMsg);
+    if(!ok) return;
+  }
+
+  const btn=document.getElementById('backup-start-btn');
+  btn.disabled=true; btn.textContent='Running...';
+  document.getElementById('backup-progress').style.display='block';
+  document.getElementById('backup-log').innerHTML='';
+  setProgress(5,'Connecting to backup engine...');
+  logLine('Starting backup engine...','info');
+  const isUpMd = document.getElementById('src-panel-upload').style.display !== 'none';
+  const modeMsg = selectedSecure
+    ? (isUpMd ? '🔒 SECURE (Upload) — uploaded files auto-moved to hidden secure storage after backup' : '🔒 SECURE (Folder) — originals will be moved to hidden secure storage')
+    : '📂 NORMAL — original files remain in place';
+  logLine('Mode: ' + modeMsg, selectedSecure?'warn':'info');
+
+  let res;
+
+  if(isUploadMode){
+    // ── UPLOAD MODE: send files via multipart/form-data ──
+    if(!_stagedFiles.length){
+      logLine('⚠ No files selected. Use drag & drop or Browse buttons.','error');
+      btn.disabled=false; btn.textContent='Start Backup →'; return;
+    }
+    logLine(`📦 Uploading ${_stagedFiles.length} file(s) to server...`, 'info');
+    const fd = new FormData();
+    fd.append('user_id', currentUser.user_id);
+    fd.append('secure_mode', selectedSecure ? 'true' : 'false');
+    const bpInput = document.getElementById('base-path-input');
+    const basePath = (bpInput && bpInput.value.trim()) ? bpInput.value.trim() : '';
+    if(basePath) fd.append('base_path', basePath);
+    _stagedFiles.forEach(f => fd.append('files', f, f.webkitRelativePath || f.name));
+    try {
+      const r = await fetch(API+'/backup/upload', {method:'POST', body: fd});
+      // Always parse as text first so we can show the raw response on error
+      const raw = await r.text();
+      let parsed;
+      try { parsed = JSON.parse(raw); }
+      catch(jsonErr) {
+        logLine('❌ Server returned non-JSON response (check that Flask is running).', 'error');
+        logLine('Raw: ' + raw.slice(0,200), 'error');
+        btn.disabled=false; btn.textContent='Start Backup →'; return;
+      }
+      if(!r.ok || parsed.error){
+        logLine('❌ ' + (parsed.error || 'Upload error: HTTP '+r.status), 'error');
+        btn.disabled=false; btn.textContent='Start Backup →'; return;
+      }
+      res = parsed;
+      if(res.type_summary){
+        const cats = Object.entries(res.type_summary).map(([k,v])=>`${k}×${v}`).join(' · ');
+        logLine(`📊 File types: ${cats}`, 'info');
+      }
+      if(res.skipped && res.skipped.length)
+        logLine(`⚠ ${res.skipped.length} file(s) skipped: ${res.skipped[0]}`, 'warn');
+    } catch(e){
+      logLine('❌ Upload failed (network error): '+e,'error');
+      btn.disabled=false; btn.textContent='Start Backup →'; return;
+    }
+  } else {
+    // ── FOLDER PATH MODE (original) ──
+    const folder=document.getElementById('folder-path-input').value.trim();
+    if(!folder){
+      document.getElementById('folder-display').textContent='⚠ Please enter a folder path!';
+      document.getElementById('folder-display').style.color='var(--accent2)';
+      btn.disabled=false; btn.textContent='Start Backup →'; return;
+    }
+    document.getElementById('folder-display').textContent=folder;
+    document.getElementById('folder-display').style.color='var(--accent)';
+    res = await api('/backup/start',{method:'POST', body:JSON.stringify({
+      user_id: currentUser.user_id,
+      folder_path: folder,
+      secure_mode: selectedSecure
+    })});
+  }
+
+  if(res.error){
+    logLine('❌ '+res.error,'error');
+    btn.disabled=false; btn.textContent='Start Backup →';
+    return;
+  }
+
+  const jobId=res.job_id;
+  let lastCount=0;
+  const poll=setInterval(async()=>{
+    const s=await api('/backup/status/'+jobId);
+    s.log.slice(lastCount).forEach(l=>logLine(l.msg,l.type));
+    lastCount=s.log.length;
+    if(s.progress) setProgress(s.progress, s.log.length?s.log[s.log.length-1].msg:'Running...');
+    if(s.status==='done'){
+      clearInterval(poll); setProgress(100,'✅ Backup completed!');
+      btn.disabled=false; btn.textContent='Start Backup →';
+      refreshDashboard();
+      // ── Show secure path panel ──
+      if(s.secure_path){
+        const logBox = document.getElementById('backup-log');
+        const pathPanel = document.createElement('div');
+        pathPanel.style.cssText='margin-top:.75rem;background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.25);border-radius:8px;padding:.85rem 1rem;font-family:var(--font-mono);font-size:.78rem';
+        pathPanel.innerHTML=`
+          <div style="font-weight:700;color:#c4b5fd;margin-bottom:.4rem">📁 Secure Storage Location</div>
+          <div style="color:var(--text);word-break:break-all;background:var(--bg);padding:.5rem .75rem;border-radius:5px;border:1px solid rgba(139,92,246,.2)">${s.secure_path}</div>
+          <div style="color:var(--muted);margin-top:.4rem;font-size:.72rem">Your files are hidden here. They are invisible to anyone browsing the folder. Use the Restore tab to bring them back.</div>`;
+        logBox.appendChild(pathPanel);
+      }
+      // ── Secure Upload: show delete script download panel ──
+      if(s.delete_script_ready){
+        const logBox = document.getElementById('backup-log');
+        const panel = document.createElement('div');
+        panel.style.cssText='margin-top:1.25rem;background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.35);border-radius:10px;padding:1rem 1.25rem;font-family:var(--font-mono);font-size:.82rem';
+        panel.innerHTML=`
+          <div style="font-weight:700;color:#c4b5fd;margin-bottom:.5rem">🔒 Secure Backup Complete — Run Script to Delete Originals from Your Device</div>
+          <div style="color:var(--muted);margin-bottom:.85rem;line-height:1.6">Your files are safely backed up and hidden on the server.<br>Run the script below to automatically delete the original files from this device.</div>
+          <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+            <a href="${API}/backup/delete-script/${jobId}" download
+               style="display:inline-block;background:var(--accent);color:#fff;padding:.6rem 1.25rem;border-radius:6px;font-weight:700;font-size:.8rem;text-decoration:none;cursor:pointer">
+              ⬇ Download delete.bat (Windows)
+            </a>
+            <a href="${API}/backup/delete-script-sh/${jobId}" download
+               style="display:inline-block;background:transparent;color:var(--accent);border:1px solid rgba(139,92,246,.4);padding:.6rem 1.25rem;border-radius:6px;font-weight:700;font-size:.8rem;text-decoration:none;cursor:pointer">
+              ⬇ Download delete.sh (Mac / Linux)
+            </a>
+          </div>
+          <div style="margin-top:.75rem;color:var(--muted);font-size:.72rem">
+            Windows: double-click the .bat file &nbsp;|&nbsp; Mac: open Terminal → bash delete.sh
+          </div>`;
+        logBox.appendChild(panel);
+      }
+    } else if(s.status==='error'){
+      clearInterval(poll);
+      btn.disabled=false; btn.textContent='Start Backup →';
+    }
+  },800);
+}
+
+// ── Restore ───────────────────────────────────────────────────
+async function buildRestoreList(){
+  if(!currentUser) return;
+  const list=document.getElementById('restore-list');
+  const none=document.getElementById('no-backups-msg');
+  list.innerHTML='';
+  const backups=await api(`/backups?user_id=${currentUser.user_id}`);
+  if(!backups.length){ none.style.display='block'; return; }
+  none.style.display='none';
+  backups.forEach(b=>{
+    const riskClass=b.risk_score>4?'risk':b.risk_score>1?'warn':'ok';
+    const secLabel=b.backup_mode==='SECURE'
+      ?'<span class="badge" style="background:rgba(124,58,237,.25);color:#c4b5fd">🔒 Secure</span>'
+      :'<span class="badge" style="background:rgba(100,100,100,.2);color:var(--muted)">📂 Normal</span>';
+    const secNote=b.backup_mode==='SECURE'
+      ?'<div style="font-family:var(--font-mono);font-size:.72rem;color:#a78bfa;margin-top:.3rem">🔒 Original files are in secure storage — restoring will move them back</div>':''
+    list.innerHTML+=`<div class="restore-item">
+      <div class="ri-id" style="min-width:44px">#${b.id}</div>
+      <div class="ri-info" style="flex:1;min-width:0">
+        <div class="ri-path">${(b.folder_path==='Uploaded Files'||b.folder_path&&b.folder_path.startsWith('uploads_staging'))?'📤 Uploaded Files':(b.folder_path||'Unknown')}</div>
+        <div class="ri-time">${(b.timestamp||'').replace('T',' ').split('.')[0]}</div>
+        <div style="margin-top:.3rem;display:flex;gap:.4rem;flex-wrap:wrap">${secLabel}<span class="ri-type badge ${b.backup_type==='FULL'?'full':'inc'}">${b.backup_type}</span><span class="badge ${riskClass}">Risk: ${b.risk_score}</span></div>
+        ${secNote}
+      </div>
+      <button class="btn-sm" style="flex-shrink:0;padding:.6rem 1.4rem;white-space:nowrap;min-width:110px;font-size:.82rem" onclick="doRestore(${b.id},this)">Restore →</button>
+    </div>`;
+  });
+}
+
+async function doRestore(id, btn){
+  if(!currentUser) return;
+  btn.disabled=true; btn.textContent='Restoring...';
+  const res=await api('/restore',{method:'POST',body:JSON.stringify({user_id:currentUser.user_id,backup_id:id})});
+  if(res.success){
+    btn.textContent='✓ Done'; btn.style.background='var(--green)'; btn.style.color='#000';
+  } else {
+    btn.textContent='✗ Failed'; btn.style.background='var(--accent2)'; btn.style.color='#fff';
+    alert('Restore failed: '+(res.message||'Unknown error'));
+  }
+  setTimeout(()=>{ btn.textContent='Restore →'; btn.style.background=''; btn.style.color=''; btn.disabled=false; },3000);
+}
+
+// ── Logs ──────────────────────────────────────────────────────
+async function buildLogsTable(){
+  if(!currentUser) return;
+  const table=document.getElementById('logs-table');
+  const count=document.getElementById('log-count');
+  const backups=await api(`/backups?user_id=${currentUser.user_id}`);
+  count.textContent=backups.length+' entries';
+  table.innerHTML='';
+  if(!backups.length){
+    table.innerHTML='<div style="padding:2rem;text-align:center;font-family:var(--font-mono);font-size:.8rem;color:var(--muted)">No backup records found.</div>';
+    return;
+  }
+  backups.forEach(b=>{
+    const riskColor=b.risk_score>4?'var(--accent2)':b.risk_score>1?'var(--yellow)':'var(--green)';
+    const secIcon=b.backup_mode==='SECURE'?'🔒':'📂';
+    table.innerHTML+=`<div class="table-row" style="grid-template-columns:50px 1fr 90px 80px 80px 80px 80px 90px">
+      <div style="font-weight:700;color:var(--accent)">#${b.id}</div>
+      <div style="font-size:.75rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${b.folder_path}</div>
+      <div><span class="badge ${b.backup_type==='FULL'?'full':'inc'}">${b.backup_type}</span></div>
+      <div style="font-family:var(--font-mono);font-size:.78rem">${b.total_files}</div>
+      <div style="font-family:var(--font-mono);font-size:.78rem;color:var(--accent)">${b.new_files}</div>
+      <div style="font-family:var(--font-mono);font-size:.78rem;color:${riskColor}">${b.risk_score}</div>
+      <div style="font-size:.78rem">${secIcon} ${b.backup_mode||'NORMAL'}</div>
+      <div style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted)">${(b.timestamp||'').split('T')[0]}</div>
+    </div>`;
+  });
+}
+
+async function clearLogs(){
+  if(!confirm('This will only clear the view. Actual backup files are safe. Continue?')) return;
+  // Just refresh
+  buildLogsTable();
+}
+
+// ── Settings ─────────────────────────────────────────────────
+async function loadCloudSettings(){
+  if(!currentUser) return;
+  const data = await api(`/cloud-settings?user_id=${currentUser.user_id}`);
+  // Show bucket name and region (never show keys for security)
+  document.getElementById('setting-bucket').value = data.bucket_name || '';
+  document.getElementById('setting-region').value = data.region || '';
+  document.getElementById('setting-aws-key').value = '';
+  document.getElementById('setting-aws-secret').value = '';
+  // Show configured/not-configured badge
+  document.getElementById('cloud-configured-badge').style.display = data.configured ? 'block' : 'none';
+  document.getElementById('cloud-not-configured').style.display = data.configured ? 'none' : 'block';
+}
+
+async function saveSettings(){
+  if(!currentUser) return;
+  const accessKey = document.getElementById('setting-aws-key').value.trim();
+  const secretKey = document.getElementById('setting-aws-secret').value.trim();
+  const bucket = document.getElementById('setting-bucket').value.trim();
+  const region = document.getElementById('setting-region').value.trim();
+
+  if(bucket){
+    // Only save cloud settings if bucket is provided
+    const res = await api('/cloud-settings', {method:'POST', body:JSON.stringify({
+      user_id: currentUser.user_id,
+      aws_access_key: accessKey,
+      aws_secret_key: secretKey,
+      bucket_name: bucket,
+      region: region || 'us-east-1'
+    })});
+    if(res.success) loadCloudSettings(); // Refresh badge
+  }
+
+  const msg=document.getElementById('settings-msg');
+  msg.style.display='block';
+  setTimeout(()=>msg.style.display='none',3000);
+}
+
+// ── Clock ─────────────────────────────────────────────────────
+setInterval(()=>{
+  const el=document.getElementById('dash-time');
+  if(el&&document.getElementById('tab-overview').classList.contains('active')){
+    // auto refresh every 30s
+  }
+},30000);
+</script>
+</body>
+</html>

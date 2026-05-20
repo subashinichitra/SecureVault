@@ -1,0 +1,33 @@
+h1{
+    text-align: center;
+
+}
+.items{
+    display: inline-block;
+     border-radius: 5px;
+    border-color: black;
+    border-width: 2px;
+    border-style: solid;
+    width:200px;
+    height:200px;
+    padding:20px;
+
+}
+body{
+    padding:20px;
+    background:linear-gradient(135 deg,
+    pink,
+    orange,
+    blue,
+    red,
+    #801330);
+    height:100vh;
+}
+
+p{
+    text-align: center;
+    text-decoration: underline;
+}
+.products{
+    text-align: center;
+}
